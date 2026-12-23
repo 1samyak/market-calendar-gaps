@@ -1,27 +1,24 @@
-# market-calendar-gaps
+# Market Calendar Gaps
 
-Compare bar-start timestamps with explicitly supplied exchange sessions and report missing ranges.
-
-## Why use it
-
-Feed verified offset-aware session open/close times and interval_seconds; bars are expected at open plus interval multiples, strictly before close, with a final partial bar allowed. Adjacent non-overlapping sessions and holidays/early closes are respected through the supplied schedule (see https://www.nyse.com/trade/hours-calendars for an example of authoritative schedule). Off-session timestamps and duplicates are reported separately. This does not guess whether an inactive instrument should have bars. Limit of 1,000,000 expected bars per run.
-
-## Run
-
-Python 3.11+; no dependencies or network access. Clone this repository, then run:
+Checking candle timestamps against an actual session schedule is different from assuming the exchange trades 24 hours a day. Use the sessions you've verified and get the exact expected bar-start timestamps that are missing.
 
 ```bash
 python market_calendar_gaps.py example.json
+# Exit 1: a deliberate missing bar is in the fixture.
+```
+
+The example covers 09:00 through 09:03 UTC with one-minute bars. Expected starts are 09:00, 09:01 and 09:02. Only two arrive, so the report identifies 09:01 as `missing_bar`. Bars at the closing timestamp itself are not expected.
+
+### Input and boundaries
+
+Supply `sessions` as nonoverlapping, offset-aware open/close pairs, `interval_seconds`, and `bars` as timestamps. One expected grid per session starts at the opening time. A final partial interval before close is allowed; duplicates and off-grid timestamps are separate findings.
+
+Use a trustworthy exchange calendar, such as the [NYSE schedule](https://www.nyse.com/trade/hours-calendars), to supply actual dates, early closes and holidays. The script omits no-trading dates only when you omit their sessions; it doesn't fetch or infer schedules. Instrument halts and bars absent because nothing traded need source-dependent interpretation. Each run is capped at 1,000,000 expected timestamps.
+
+Python 3.11+, no dependencies. Import `audit(data)` or use `-` for stdin. Exit 0 clean, 1 findings, 2 invalid input.
+
+```bash
 python -m unittest discover -v
 ```
 
-Input is a JSON object with the fields in `example.json`. Use `-` for stdin.
-Results are JSON; decimal monetary results are emitted as exact decimal strings.
-Exit status: 0 no findings, 1 audit findings (inspect the `issues` array), 2 invalid input.
-Import `audit(data)` for the same functionality as the CLI.
-
-Synthetic input only; use authorized sources and verify conventions against the vendor or issuer.
-This tool does not supply market data, make trades, or provide investment advice. No warranty.
-
-## License
-MIT.
+MIT license.
